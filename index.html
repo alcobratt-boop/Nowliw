@@ -1,0 +1,257 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>عبدالله العجمي لصيانة السيارات</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@300;400;600;700&display=swap" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.17.5/xlsx.full.min.js"></script>
+    <style>
+        body {
+            font-family: 'Cairo', sans-serif;
+            background: #f0f4f8;
+            margin: 0;
+            padding: 0;
+            transition: 0.3s;
+        }
+        .dark-mode {
+            background: #121212;
+            color: #e0e0e0;
+        }
+        .dark-mode .card, .dark-mode .table {
+            background: #1e1e1e !important;
+            color: #e0e0e0;
+        }
+        .navbar {
+            background: linear-gradient(135deg, #1e3a8a, #3b82f6);
+            color: white;
+        }
+        .offcanvas {
+            background: #1e3a8a;
+            color: white;
+        }
+        .stat-card {
+            background: linear-gradient(135deg, #1e3a8a, #3b82f6);
+            color: white;
+            border-radius: 12px;
+            padding: 20px;
+        }
+        img {
+            max-width: 120px;
+            border-radius: 8px;
+        }
+        .table img {
+            max-width: 60px;
+        }
+        .btn-primary {
+            background: linear-gradient(135deg, #1e3a8a, #3b82f6);
+            border: none;
+        }
+        .footer-text {
+            font-size: 12px;
+            color: #b3b3b3;
+            text-align: center;
+            margin-top: 20px;
+        }
+    </style>
+</head>
+<body>
+
+<!-- Top Navbar -->
+<nav class="navbar navbar-expand-lg navbar-dark">
+    <div class="container-fluid">
+        <button class="navbar-toggler" type="button" data-bs-toggle="offcanvas" data-bs-target="#sidebarOffcanvas">
+            <span class="navbar-toggler-icon"></span>
+        </button>
+        <a class="navbar-brand" href="#"><i class="fas fa-car-side"></i> عبدالله العجمي</a>
+        <h3 class="mx-auto mb-0 text-white" id="pageTitle">الداشبورد</h3>
+        <button onclick="exportToExcel()" class="btn btn-light btn-sm"><i class="fas fa-file-excel"></i> إكسيل</button>
+    </div>
+</nav>
+
+<!-- Offcanvas Sidebar -->
+<div class="offcanvas offcanvas-start text-white" tabindex="-1" id="sidebarOffcanvas" style="background:#1e3a8a;width:280px;">
+    <div class="offcanvas-header">
+        <h5 class="offcanvas-title"><i class="fas fa-car-side"></i> القائمة</h5>
+        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="offcanvas"></button>
+    </div>
+    <div class="offcanvas-body">
+        <a href="#" onclick="showSection('dashboard');" class="d-block py-3 text-white text-decoration-none active" id="nav-dashboard"><i class="fas fa-home me-2"></i> الرئيسية</a>
+        <a href="#" onclick="showSection('add');" class="d-block py-3 text-white text-decoration-none" id="nav-add"><i class="fas fa-plus-circle me-2"></i> إضافة سيارة</a>
+        <a href="#" onclick="showSection('list');" class="d-block py-3 text-white text-decoration-none" id="nav-list"><i class="fas fa-list me-2"></i> قائمة السيارات</a>
+        <a href="#" onclick="showSection('reports');" class="d-block py-3 text-white text-decoration-none" id="nav-reports"><i class="fas fa-chart-bar me-2"></i> التقارير</a>
+        <hr>
+        <button onclick="toggleDarkMode()" class="btn btn-light w-100"><i class="fas fa-moon"></i> دارك مود</button>
+        <!-- إضافة النص هنا -->
+        <p class="footer-text">من تطوير وبرمجة جمب راشد المعمري</p>
+    </div>
+</div>
+
+<!-- Main Content -->
+<div class="container mt-4">
+    <div class="header d-flex justify-content-between align-items-center mb-4">
+        <h3 id="pageTitle2">الداشبورد</h3>
+    </div>
+
+    <!-- Dashboard -->
+    <div id="dashboard" class="section">
+        <div class="row g-4">
+            <div class="col-md-4"><div class="stat-card text-center"><h2 id="totalCars">0</h2><p>سيارة مسجلة</p></div></div>
+            <div class="col-md-4"><div class="stat-card text-center"><h2 id="totalRevenue">0</h2><p>ريال إجمالي</p></div></div>
+            <div class="col-md-4"><div class="stat-card text-center"><h2 id="todayServices">0</h2><p>صيانة اليوم</p></div></div>
+        </div>
+        <div class="row mt-4">
+            <div class="col-lg-7"><div class="card"><h5 class="card-header">توزيع أنواع السيارات</h5><div class="card-body"><canvas id="carChart"></canvas></div></div></div>
+            <div class="col-lg-5"><div class="card h-100"><h5 class="card-header">آخر 5 سيارات</h5><div class="card-body" id="recentCars"></div></div></div>
+        </div>
+    </div>
+
+    <!-- Add Car Section -->
+    <div id="add" class="section" style="display:none;">
+        <div class="card">
+            <div class="card-header">
+                <ul class="nav nav-tabs" id="addTabs">
+                    <li class="nav-item"><a class="nav-link active" data-bs-toggle="tab" href="#tab1">بيانات السيارة</a></li>
+                    <li class="nav-item"><a class="nav-link" data-bs-toggle="tab" href="#tab2">الصيانة</a></li>
+                    <li class="nav-item"><a class="nav-link" data-bs-toggle="tab" href="#tab3">الفحوصات</a></li>
+                    <li class="nav-item"><a class="nav-link" data-bs-toggle="tab" href="#tab4">الصبغ</a></li>
+                </ul>
+            </div>
+            <div class="card-body tab-content">
+                <!-- Tab 1 -->
+                <div class="tab-pane fade show active" id="tab1">
+                    <label>اسم صاحب السيارة</label><input type="text" id="owner" class="form-control">
+                    <label>رقم اللوحة</label><input type="text" id="plate" class="form-control">
+                    <label>نوع السيارة</label><select id="carType" class="form-control"><option>تويوتا</option><option>هوندا</option><option>نيسان</option><option>مرسيدس</option><option>أخرى</option></select>
+                    <input type="text" id="model" class="form-control" placeholder="موديل السيارة">
+                    <label>رقم الشاصي</label><input type="text" id="vin" class="form-control">
+                    <label>صورة الملكية</label><input type="file" id="ownershipImage" class="form-control" accept="image/*">
+                    <label>صورة السيارة</label><input type="file" id="carImage" class="form-control" accept="image/*">
+                    <label>الكيلومترات</label><input type="number" id="km" class="form-control">
+                </div>
+            </div>
+            <div class="card-footer">
+                <button onclick="saveCar()" class="btn btn-primary w-100">حفظ السيارة ✅</button>
+                <button onclick="resetForm()" class="btn btn-secondary w-100 mt-2">مسح النموذج</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- List Section -->
+    <div id="list" class="section" style="display:none;">
+        <input type="text" id="searchInput" class="form-control mb-3" placeholder="ابحث..." onkeyup="filterTable()">
+        <table class="table table-bordered" id="carsList">
+            <thead><tr><th>المالك</th><th>اللوحة</th><th>السيارة</th><th>الإجمالي</th><th>خيارات</th></tr></thead>
+            <tbody></tbody>
+        </table>
+    </div>
+
+    <!-- Reports Section -->
+    <div id="reports" class="section" style="display:none;">
+        <h4>التقارير (قريباً)</h4>
+    </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+<script>
+// بيانات السيارات
+let carsData = JSON.parse(localStorage.getItem('carsData')) || [];
+
+// دالة حفظ السيارة
+function saveCar() {
+    const car = {
+        owner: document.getElementById('owner').value.trim(),
+        plate: document.getElementById('plate').value.trim(),
+        carType: document.getElementById('carType').value,
+        model: document.getElementById('model').value.trim(),
+        vin: document.getElementById('vin').value.trim(),
+        km: parseInt(document.getElementById('km').value.trim(), 10)
+    };
+
+    if (!car.owner || !car.plate || !car.carType || !car.model || !car.vin || isNaN(car.km) || car.km <= 0) {
+        alert("الرجاء ملء جميع الحقول بشكل صحيح!");
+        return;
+    }
+
+    carsData.push(car);
+    localStorage.setItem('carsData', JSON.stringify(carsData));
+    loadCars();
+    resetForm();
+}
+
+// دالة تحميل السيارات في الجدول
+function loadCars() {
+    const tableBody = document.querySelector('#carsList tbody');
+    tableBody.innerHTML = '';
+    carsData.forEach((car, index) => {
+        const row = `<tr>
+            <td>${car.owner}</td>
+            <td>${car.plate}</td>
+            <td>${car.carType}</td>
+            <td>${car.km}</td>
+            <td><button class="btn btn-primary" onclick="editCar(${index})">تعديل</button></td>
+        </tr>`;
+        tableBody.insertAdjacentHTML('beforeend', row);
+    });
+}
+
+// دالة مسح النموذج
+function resetForm() {
+    document.getElementById('owner').value = '';
+    document.getElementById('plate').value = '';
+    document.getElementById('carType').value = 'تويوتا';
+    document.getElementById('model').value = '';
+    document.getElementById('vin').value = '';
+    document.getElementById('km').value = '';
+}
+
+// دالة التعديل على السيارة
+function editCar(index) {
+    const car = carsData[index];
+    document.getElementById('owner').value = car.owner;
+    document.getElementById('plate').value = car.plate;
+    document.getElementById('carType').value = car.carType;
+    document.getElementById('model').value = car.model;
+    document.getElementById('vin').value = car.vin;
+    document.getElementById('km').value = car.km;
+    showSection('add');
+}
+
+// دالة تصفية الجدول
+function filterTable() {
+    const searchInput = document.getElementById('searchInput').value.toLowerCase();
+    const rows = document.querySelectorAll('#carsList tbody tr');
+    rows.forEach(row => {
+        const cells = row.querySelectorAll('td');
+        const owner = cells[0].textContent.toLowerCase();
+        const plate = cells[1].textContent.toLowerCase();
+        const carType = cells[2].textContent.toLowerCase();
+        const km = cells[3].textContent.toLowerCase();
+        row.style.display = owner.includes(searchInput) || plate.includes(searchInput) || carType.includes(searchInput) || km.includes(searchInput) ? '' : 'none';
+    });
+}
+
+// دالة التبديل بين الوضع الداكن والفاتح
+function toggleDarkMode() {
+    document.body.classList.toggle('dark-mode');
+}
+
+// دالة لعرض الأقسام
+function showSection(sec) {
+    document.querySelectorAll('.section').forEach(s => s.style.display = 'none');
+    document.getElementById(sec).style.display = 'block';
+    document.getElementById('pageTitle').textContent = sec === 'dashboard' ? 'الداشبورد' : sec === 'add' ? 'إضافة سيارة' : sec === 'list' ? 'قائمة السيارات' : 'التقارير';
+    if(sec === 'dashboard') loadCars();
+    const off = bootstrap.Offcanvas.getInstance(document.getElementById('sidebarOffcanvas'));
+    if(off) off.hide();
+}
+
+window.onload = () => {
+    showSection('dashboard');
+};
+</script>
+</body>
+</html>
